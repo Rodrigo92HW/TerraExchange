@@ -10,11 +10,11 @@ interface Store {
   save: Save
   tab: Tab
   tradeAsset: string | null
-  /** error: the operation was rejected; alert: it went through but needs attention (liquidation, bankruptcy). */
-  toast: { id: number; text: string; error?: boolean; alert?: boolean } | null
+  /** Only for things that need attention: a rejected operation, a liquidation or a bankruptcy. */
+  toast: { id: number; text: string } | null
   warning: string | null
   saveError: string | null
-  /** Runs one atomic transaction; failures leave the state untouched and show a toast. */
+  /** Runs one atomic transaction; failures leave the state untouched and show an alert. */
   act: (cmd: E.Cmd) => boolean
   undo: () => void
   setConfig: (config: Config) => void
@@ -66,24 +66,23 @@ export const useStore = create<Store>((set, get) => ({
     try {
       const { save, tx } = E.commit(get().save, cmd)
       const liq = tx.lines.filter((l) => l.startsWith('LIQUIDATED')).length
-      set({ save, toast: { id: Date.now(), text: liq ? `${tx.title} — ${liq} position${liq > 1 ? 's' : ''} LIQUIDATED` : tx.title, alert: liq > 0 || tx.tags.includes('bankruptcy') } })
+      const alert = liq ? `${tx.title} — ${liq} position${liq > 1 ? 's' : ''} LIQUIDATED. Just a dip.` : tx.tags.includes('bankruptcy') ? `${tx.title} — BANKRUPT` : null
+      set({ save, toast: alert ? { id: Date.now(), text: alert } : null })
       return true
     } catch (e) {
-      set({ toast: { id: Date.now(), text: E.errorText(e), error: true } })
+      set({ toast: { id: Date.now(), text: E.errorText(e) } })
       return false
     }
   },
   undo() {
-    const { save } = get()
-    const last = save.history.at(-1)
     try {
-      set({ save: E.undo(save), toast: { id: Date.now(), text: `Undone: ${last?.title ?? ''}` } })
+      set({ save: E.undo(get().save), toast: null })
     } catch (e) {
-      set({ toast: { id: Date.now(), text: E.errorText(e), error: true } })
+      set({ toast: { id: Date.now(), text: E.errorText(e) } })
     }
   },
   setConfig: (config) => set({ save: { ...get().save, config } }),
-  replace: (save) => set({ save, toast: { id: Date.now(), text: 'Save loaded' } }),
+  replace: (save) => set({ save, toast: null }),
   go: (tab, tradeAsset) => set({ tab, tradeAsset: tradeAsset ?? get().tradeAsset }),
   dismiss: () => set({ toast: null }),
 }))

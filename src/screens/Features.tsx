@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react'
 import { FEATURE_INFO } from '../engine/defaults'
 import * as E from '../engine/engine'
 import type { Bet, Effect, FeatureId, Nft, PumpKind } from '../engine/schema'
+import { NftArt, newSeed, seedOf, TIER_COLOR, TIERS, traits, traitText } from '../nftArt'
 import { useStore } from '../store'
 import { AssetSelect, Btn, cn, Exec, Field, fmt, Input, num, NumInput, readImage, Seg, Section, signed, Stepper, tone } from '../ui'
 
@@ -20,7 +21,18 @@ const useActiveAssets = () => useSave().state.assets.filter((a) => !a.archived)
 function Feature({ id, desc, children }: { id: FeatureId; desc: string; children: ReactNode }) {
   const info = FEATURE_INFO[id]
   return (
-    <Section title={info.name} right={<span className="shrink-0 rounded bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-300">{info.action}</span>}>
+    <Section
+      title={
+        <div className="flex items-start gap-2.5">
+          <span className="font-display pt-0.5 text-[13px] text-amber-400">{info.n}</span>
+          <div className="min-w-0">
+            <div className="leading-tight">{info.name}</div>
+            <div className="text-sm leading-tight font-medium text-zinc-400">{info.tagline}</div>
+          </div>
+        </div>
+      }
+      right={<span className="label shrink-0 self-start rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-300">{info.action}</span>}
+    >
       <p className="text-sm text-zinc-400">{desc}</p>
       {children}
     </Section>
@@ -366,10 +378,12 @@ function Mint() {
   const [desc, setDesc] = useState('')
   const [owner, setOwner] = useState('')
   const [image, setImage] = useState<string | undefined>()
+  const [seed, setSeed] = useState(newSeed)
   const [ov, setOv] = useState('')
   const a = assets.find((x) => x.id === creator) ?? assets[0]
   const auto = a ? E.nftBaseCost(a.value) : 0
-  const cmd = a && power.trim() ? E.createNft({ power, creatorId: a.id, description: desc.trim(), owner, image, cost: finalCost(auto, ov) }) : null
+  const tier = traits(seed).tier
+  const cmd = a && power.trim() ? E.createNft({ power, creatorId: a.id, description: desc.trim(), owner, image, seed, cost: finalCost(auto, ov) }) : null
   return (
     <Feature id="nft" desc="Record one manifestation of a Power as a unique NFT. Its owner may reproduce it once. Base cost = creator's Market Value / 2; the GM may override it.">
       <Field label="Power">
@@ -381,21 +395,30 @@ function Mint() {
       <Field label="Description">
         <Input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="What exactly was recorded" />
       </Field>
-      <div className="grid grid-cols-2 gap-2">
-        <Field label="Owner">
-          <Input list="creatures" value={owner} onChange={(e) => setOwner(e.target.value)} placeholder={E.GAMBLER} />
-        </Field>
-        <Field label="Image (optional)">
-          <input
-            type="file"
-            accept="image/*"
-            className="block h-11 w-full text-xs text-zinc-400 file:mr-2 file:h-11 file:rounded-lg file:border-0 file:bg-zinc-800 file:px-3 file:text-zinc-100"
-            onChange={async (e) => {
-              const f = e.target.files?.[0]
-              setImage(f ? await readImage(f, 256) : undefined)
+      <Field label="Owner">
+        <Input list="creatures" value={owner} onChange={(e) => setOwner(e.target.value)} placeholder={E.GAMBLER} />
+      </Field>
+      <div className="flex gap-3">
+        {image ? <img src={image} alt="" className="size-28 shrink-0 rounded-md object-cover" /> : <NftArt seed={seed} size={112} className="shrink-0 rounded-md" />}
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-1.5">
+          <div>
+            <div className={cn('label', image ? 'text-zinc-400' : TIER_COLOR[tier])}>✦ {image ? 'Custom art' : TIERS[tier]}</div>
+            <div className="text-xs leading-tight text-zinc-400">{image ? 'Your own image' : traitText(seed)}</div>
+          </div>
+          <Btn
+            className="min-h-9 text-xs"
+            onClick={() => {
+              setImage(undefined)
+              setSeed(newSeed())
             }}
-          />
-        </Field>
+          >
+            ✦ Reroll art
+          </Btn>
+          <label className="btn btn-ghost grid min-h-9 place-items-center text-xs">
+            Use own image
+            <input type="file" accept="image/*" className="hidden" onChange={async (e) => e.target.files?.[0] && setImage(await readImage(e.target.files[0], 256))} />
+          </label>
+        </div>
       </div>
       <CostField auto={auto} value={ov} onChange={setOv} />
       <Exec
@@ -406,6 +429,7 @@ function Mint() {
           setDesc('')
           setOv('')
           setImage(undefined)
+          setSeed(newSeed())
         }}
       />
     </Feature>
@@ -494,20 +518,34 @@ function NftRow({ n }: { n: Nft }) {
     setMode(null)
     setVal('')
   }
+  const seed = seedOf(n)
+  const tier = traits(seed).tier
+  const spent = n.status === 'CONSUMED' || n.status === 'SOLD'
   return (
     <div className="space-y-2 rounded-lg bg-black/30 p-2">
-      <div className="flex gap-2">
-        {n.image && <img src={n.image} alt="" className="size-12 rounded-md object-cover" />}
-        <div className="min-w-0 flex-1">
-          <div className="font-semibold">
-            #{n.number} {n.power}
+      <div className="flex gap-3">
+        {n.image ? (
+          <img src={n.image} alt="" className={cn('size-20 shrink-0 rounded-md object-cover', spent && 'opacity-40 grayscale')} />
+        ) : (
+          <NftArt seed={seed} size={80} label={`#${n.number}`} className={cn('shrink-0 rounded-md', spent && 'opacity-40 grayscale')} />
+        )}
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="flex gap-2">
+            <div className="flex-1 leading-tight font-bold">
+              #{n.number} {n.power}
+            </div>
+            {badge(n.status, { AVAILABLE: 'bg-emerald-500/20 text-emerald-300', TRANSFERRED: 'bg-sky-500/20 text-sky-300', SOLD: 'bg-amber-500/20 text-amber-300', CONSUMED: 'bg-zinc-700 text-zinc-400' }[n.status])}
           </div>
+          {!n.image && (
+            <div className={cn('label', TIER_COLOR[tier])}>
+              ✦ {TIERS[tier]} <span className="font-medium tracking-normal text-zinc-500 normal-case">{traitText(seed)}</span>
+            </div>
+          )}
           <div className="text-xs text-zinc-400">
             by {n.creator} · owner {n.owner} · {fmt(n.cost)} C{n.price !== undefined && ` · sold ${fmt(n.price)} C`}
           </div>
           {n.description && <div className="text-xs text-zinc-500">{n.description}</div>}
         </div>
-        {badge(n.status, { AVAILABLE: 'bg-emerald-500/20 text-emerald-300', TRANSFERRED: 'bg-sky-500/20 text-sky-300', SOLD: 'bg-amber-500/20 text-amber-300', CONSUMED: 'bg-zinc-700 text-zinc-400' }[n.status])}
       </div>
       {live && (
         <div className="grid grid-cols-3 gap-1">
@@ -686,38 +724,80 @@ function Collateral() {
   )
 }
 
-export function Features() {
+/** Always-open heading for one Tracker list. */
+function Group({ title, count, alert, children }: { title: string; count: string; alert?: boolean; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h2 className={cn('font-display flex items-baseline gap-2 border-b pb-1.5 text-[12px] tracking-[0.15em] uppercase', alert ? 'border-red-500/60 text-red-400' : 'border-zinc-700 text-amber-400')}>
+        <span className="flex-1">
+          <span className={alert ? 'text-red-400' : 'text-pink-400'}>✦</span> {title}
+        </span>
+        <span className="font-mono text-[12px] tracking-normal text-zinc-400 normal-case">{count}</span>
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+const empty = (text: string) => <p className="text-sm text-zinc-500">{text}</p>
+
+function Tracker() {
   const state = useSave().state
   const pending = state.bets.filter((b) => b.status === 'PENDING')
+  const resolved = state.bets.filter((b) => b.status !== 'PENDING').reverse()
   const active = state.effects.filter((e) => e.phase !== 'DONE')
-  const done = state.effects.filter((e) => e.phase === 'DONE')
+  const done = state.effects.length - active.length
+  const held = state.nfts.filter((n) => n.status === 'AVAILABLE').length
   const collateral = (
-    <Section key="collateral" title={`Collateral & Losses (${state.losses.length})`} open={state.bankrupt} right={state.bankrupt ? badge('DUE', 'bg-red-500 text-white') : undefined}>
+    <Group title="Collateral & losses" count={state.bankrupt ? `${fmt(state.debt)} C due` : `${state.losses.length} recorded`} alert={state.bankrupt}>
       <Collateral />
-    </Section>
+    </Group>
   )
   return (
-    <>
+    <div className="space-y-6">
       {state.bankrupt && collateral}
-      <Manipulation />
-      <BuyTheDip />
-      <Dividend />
-      <MarginCall />
-      <PumpDump />
-      <Mint />
-      <AllIn />
-      <h2 className="pt-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">Registers</h2>
-      <Section title={`NFT Inventory (${state.nfts.filter((n) => n.status === 'AVAILABLE').length} available)`}>
-        {state.nfts.length ? [...state.nfts].reverse().map((n) => <NftRow key={n.id} n={n} />) : <p className="text-sm text-zinc-500">No NFTs minted yet.</p>}
-      </Section>
-      <Section title={`All In Bets (${pending.length} pending)`} open={pending.length > 0}>
-        {state.bets.length ? [...pending, ...state.bets.filter((b) => b.status !== 'PENDING').reverse()].map((b) => <BetRow key={b.id} b={b} />) : <p className="text-sm text-zinc-500">No bets yet.</p>}
-      </Section>
-      <Section title={`Pump & Dump (${active.length} active)`} open={active.length > 0}>
-        {active.length ? active.map((e) => <EffectRow key={e.id} e={e} />) : <p className="text-sm text-zinc-500">No active effects.</p>}
-        {done.length > 0 && <p className="text-xs text-zinc-500">{done.length} completed (see History).</p>}
-      </Section>
+      <Group title="Pump & Dump" count={`${active.length} active${done ? ` · ${done} done` : ''}`}>
+        {active.length ? active.map((e) => <EffectRow key={e.id} e={e} />) : empty('No active effects.')}
+      </Group>
+      <Group title="All In bets" count={`${pending.length} pending`}>
+        {state.bets.length ? [...pending, ...resolved].map((b) => <BetRow key={b.id} b={b} />) : empty('No bets yet.')}
+      </Group>
+      <Group title="NFT inventory" count={`${held} held · ${state.nfts.length} minted`}>
+        {state.nfts.length ? [...state.nfts].reverse().map((n) => <NftRow key={n.id} n={n} />) : empty('No NFTs minted yet.')}
+      </Group>
       {!state.bankrupt && collateral}
+    </div>
+  )
+}
+
+export function Features() {
+  const state = useSave().state
+  // things that still need the GM's attention
+  const open = state.bets.filter((b) => b.status === 'PENDING').length + state.effects.filter((e) => e.phase !== 'DONE').length + (state.bankrupt ? 1 : 0)
+  const [view, setView] = useState<'use' | 'track'>(state.bankrupt ? 'track' : 'use')
+  return (
+    <>
+      <Seg
+        value={view}
+        onChange={setView}
+        options={[
+          { value: 'use', label: 'Use a Feature', active: 'bg-amber-400 text-black' },
+          { value: 'track', label: open ? `Tracker · ${open}` : 'Tracker', active: state.bankrupt ? 'bg-red-500 text-white' : 'bg-amber-400 text-black' },
+        ]}
+      />
+      {view === 'use' ? (
+        <>
+          <Manipulation />
+          <BuyTheDip />
+          <Dividend />
+          <MarginCall />
+          <PumpDump />
+          <Mint />
+          <AllIn />
+        </>
+      ) : (
+        <Tracker />
+      )}
     </>
   )
 }

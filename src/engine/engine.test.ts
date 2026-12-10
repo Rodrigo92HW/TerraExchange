@@ -189,6 +189,17 @@ describe('rules', () => {
     expect(s.state.losses[0]).toMatchObject({ name: 'Her name', permanent: true })
   })
 
+  it('quick trade size', () => {
+    expect(E.quickSize(300, 25, 10)).toEqual({ margin: 75, lots: 7 }) // 750 C exposure → 7 whole lots
+    expect(E.quickSize(5, 25, 10).lots).toBe(0) // too poor for one lot: the button is disabled
+  })
+
+  it('saves from before quick trade still load', () => {
+    const old = game(100)
+    const { quickTrade: _, ...config } = old.config
+    expect(E.parseSave(JSON.stringify({ ...old, config })).config.quickTrade).toEqual({ marginPct: 25, leverage: 10 })
+  })
+
   it('save round-trips through JSON validation', () => {
     const s = run(game(100), long(2, 10), setMV(103))
     expect(E.parseSave(JSON.stringify(s))).toEqual(s)

@@ -3,7 +3,7 @@ import { defaultConfig, newGame } from '../engine/defaults'
 import * as E from '../engine/engine'
 import type { Asset, Config, Costs, Save } from '../engine/schema'
 import { useStore } from '../store'
-import { Avatar, Btn, Card, cn, Field, fmt, Input, num, NumInput, readImage, Section } from '../ui'
+import { AssetSelect, Avatar, Btn, Card, cn, Field, fmt, Input, num, NumInput, readImage, Section } from '../ui'
 
 /** Edits one non-negative number; keeps the typed text while it is incomplete. */
 function CfgNum({ value, onChange, nullable }: { value: number | null; onChange: (v: number | null) => void; nullable?: boolean }) {
@@ -60,6 +60,30 @@ export function Settings() {
   const upd = (patch: Partial<Config>) => setConfig({ ...cfg, ...patch })
   return (
     <>
+      <Section title="Manual Market adjustment">
+        <MarketAdjust />
+      </Section>
+      <Section title="The Gambler">
+        <div className="flex items-center gap-3">
+          {cfg.portrait ? (
+            <img src={cfg.portrait} alt="" className="size-16 shrink-0 rounded-full object-cover ring-2 ring-pink-400/50" style={{ objectPosition: '50% 22%' }} />
+          ) : (
+            <div className="grid size-16 shrink-0 place-items-center rounded-full bg-zinc-800 text-2xl text-pink-400">✦</div>
+          )}
+          <div className="flex flex-1 flex-col gap-1.5">
+            <label className="btn btn-default grid min-h-9 place-items-center text-xs">
+              {cfg.portrait ? 'Change portrait' : 'Upload portrait'}
+              <input type="file" accept="image/*" className="hidden" onChange={async (e) => e.target.files?.[0] && upd({ portrait: await readImage(e.target.files[0], 320) })} />
+            </label>
+            {cfg.portrait && (
+              <Btn tone="ghost" className="min-h-9 text-xs" onClick={() => setConfig({ ...cfg, portrait: undefined })}>
+                Remove
+              </Btn>
+            )}
+          </div>
+        </div>
+        <p className="text-xs text-zinc-500">Shown in the header. Stored only on this device, never in the GitHub repo.</p>
+      </Section>
       <p className="text-xs text-zinc-500">Changes apply to future operations only; past transactions keep their values.</p>
       <Section title="Market Event values">
         {cfg.events.map((ev, i) => (
@@ -105,6 +129,12 @@ export function Settings() {
         <Row label="Highlight positions within this many points of liquidation">
           <CfgNum value={cfg.riskPoints} onChange={(v) => upd({ riskPoints: v ?? 0 })} />
         </Row>
+        <Row label="Quick trade Margin (% of liquid Capital)">
+          <CfgNum value={cfg.quickTrade.marginPct} onChange={(v) => upd({ quickTrade: { ...cfg.quickTrade, marginPct: v ?? 0 } })} />
+        </Row>
+        <Row label="Quick trade leverage (×)">
+          <CfgNum value={cfg.quickTrade.leverage} onChange={(v) => upd({ quickTrade: { ...cfg.quickTrade, leverage: v ?? 0 } })} />
+        </Row>
         <Row label="Initial Capital for a new game">
           <CfgNum value={cfg.initialCapital} onChange={(v) => upd({ initialCapital: v ?? 0 })} />
         </Row>
@@ -115,6 +145,48 @@ export function Settings() {
       <Section title="Save data" open>
         <DataTools />
       </Section>
+    </>
+  )
+}
+
+/** Custom Market changes that the quick event buttons don't cover: any amount, a direct value, and a note. */
+function MarketAdjust() {
+  const assets = useStore((s) => s.save.state.assets)
+  const act = useStore((s) => s.act)
+  const [id, setId] = useState('')
+  const [amt, setAmt] = useState('')
+  const [note, setNote] = useState('')
+  const a = assets.find((x) => x.id === id) ?? assets[0]
+  const v = num(amt)
+  const fire = (change: { delta: number } | { set: number }, label: string) => {
+    if (a && act(E.market(a.id, change, label, note.trim()))) {
+      setAmt('')
+      setNote('')
+    }
+  }
+  return (
+    <>
+      <Field label="Asset">
+        <AssetSelect value={a?.id ?? ''} onChange={setId} assets={assets} />
+      </Field>
+      <Field label="Amount">
+        <div className="flex gap-1.5">
+          <NumInput value={amt} onChange={setAmt} placeholder="e.g. 35" />
+          <Btn tone="green" className="w-12 shrink-0 text-lg" disabled={!(v > 0)} onClick={() => fire({ delta: v }, 'Custom adjustment')}>
+            +
+          </Btn>
+          <Btn tone="red" className="w-12 shrink-0 text-lg" disabled={!(v > 0)} onClick={() => fire({ delta: -v }, 'Custom adjustment')}>
+            −
+          </Btn>
+          <Btn className="shrink-0" disabled={!(v >= 0)} onClick={() => fire({ set: v }, 'Set value')}>
+            Set
+          </Btn>
+        </div>
+      </Field>
+      <Field label="Note (optional)">
+        <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why the Market moved" />
+      </Field>
+      <p className="text-xs text-zinc-500">Positions are liquidated immediately if this move wipes them out.</p>
     </>
   )
 }
@@ -321,7 +393,7 @@ function DataTools() {
           tone="red"
           className="w-full"
           onClick={() => {
-            setConfig(defaultConfig())
+            setConfig({ ...defaultConfig(), portrait: save.config.portrait })
             setConfirm(null)
           }}
         >

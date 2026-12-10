@@ -29,7 +29,7 @@ export function NumInput({ value, onChange, className, ...p }: Omit<InputHTMLAtt
 export function Field({ label, children, className }: { label: ReactNode; children: ReactNode; className?: string }) {
   return (
     <label className={cn('block space-y-1', className)}>
-      <span className="text-xs font-medium text-zinc-400">{label}</span>
+      <span className="label">{label}</span>
       {children}
     </label>
   )
@@ -37,13 +37,13 @@ export function Field({ label, children, className }: { label: ReactNode; childr
 
 export function Seg<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode; active?: string }[] }) {
   return (
-    <div className="flex gap-1 rounded-lg bg-zinc-950 p-1 ring-1 ring-zinc-800">
+    <div className="flex gap-1 rounded-md bg-zinc-950 p-1 ring-1 ring-zinc-800">
       {options.map((o) => (
         <button
           type="button"
           key={o.value}
           onClick={() => onChange(o.value)}
-          className={cn('min-h-10 flex-1 rounded-md px-2 text-sm font-semibold', value === o.value ? (o.active ?? 'bg-zinc-700 text-white') : 'text-zinc-400')}
+          className={cn('min-h-10 flex-1 rounded-md px-2 text-[15px] font-bold', value === o.value ? (o.active ?? 'bg-zinc-700 text-white') : 'text-zinc-400')}
         >
           {o.label}
         </button>
@@ -68,6 +68,21 @@ export function Stepper({ value, onChange, min = 0 }: { value: string; onChange:
   )
 }
 
+/** Decorative silver chain line (links alternate face-on and edge-on), after the chains on her outfit. */
+export function Chain({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden className={cn('block h-2 w-full', className)}>
+      <defs>
+        <pattern id="chain-link" width="14" height="8" patternUnits="userSpaceOnUse">
+          <ellipse cx="4.5" cy="4" rx="3.6" ry="2.3" fill="none" stroke="currentColor" strokeWidth="1.1" />
+          <line x1="8.4" y1="4" x2="14" y2="4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#chain-link)" />
+    </svg>
+  )
+}
+
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('card', className)}>{children}</div>
 }
@@ -75,9 +90,9 @@ export function Card({ children, className }: { children: ReactNode; className?:
 /** Collapsible section using native <details>: no state to manage. */
 export function Section({ title, children, open, right }: { title: ReactNode; children: ReactNode; open?: boolean; right?: ReactNode }) {
   return (
-    <details open={open} className="group rounded-xl bg-zinc-900 ring-1 ring-zinc-800">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 font-semibold">
-        <span className="text-zinc-500 transition-transform group-open:rotate-90">›</span>
+    <details open={open} className="group rounded-lg bg-zinc-900 ring-1 ring-zinc-800 open:ring-zinc-700">
+      <summary className="flex min-h-13 cursor-pointer list-none items-center gap-2 px-3 py-1.5 font-bold">
+        <span className="text-amber-400/70 transition-transform group-open:rotate-90">›</span>
         <span className="flex-1">{title}</span>
         {right}
       </summary>
@@ -89,8 +104,8 @@ export function Section({ title, children, open, right }: { title: ReactNode; ch
 export function Kv({ k, v, className }: { k: ReactNode; v: ReactNode; className?: string }) {
   return (
     <div className="min-w-0">
-      <div className="text-[11px] uppercase tracking-wide text-zinc-500">{k}</div>
-      <div className={cn('truncate font-semibold tabular-nums', className)}>{v}</div>
+      <div className="label">{k}</div>
+      <div className={cn('truncate font-mono text-[14px] font-bold', className)}>{v}</div>
     </div>
   )
 }
@@ -100,7 +115,7 @@ function Change({ label, from, to, bad }: { label: string; from: number; to: num
   return (
     <div className="flex justify-between">
       <span className="text-zinc-400">{label}</span>
-      <span className={cn('tabular-nums', changed && (bad ? 'text-red-400' : 'text-zinc-100'))}>
+      <span className={cn('font-mono', changed && (bad ? 'text-red-400' : 'text-zinc-100'))}>
         {fmt(from)} → <b>{fmt(to)}</b> C
       </span>
     </div>
@@ -111,7 +126,7 @@ export function TxDelta({ tx, lines = true }: { tx: Tx; lines?: boolean }) {
   const { before: b, after: a } = tx
   const repaid = E.r2(b.debt - a.debt)
   return (
-    <div className="space-y-0.5 text-xs">
+    <div className="space-y-0.5 text-[13px]">
       {lines && tx.lines.map((l, i) => <div key={i} className={cn('text-zinc-400', l.startsWith('LIQUIDATED') || l.startsWith('BANKRUPT') ? 'text-red-400' : '')}>{l}</div>)}
       {b.capital !== a.capital && <Change label="Capital" from={b.capital} to={a.capital} />}
       {b.debt !== a.debt && <Change label="Debt" from={b.debt} to={a.debt} bad={a.debt > b.debt} />}

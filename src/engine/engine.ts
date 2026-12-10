@@ -41,6 +41,12 @@ export const exposure = (lots: number) => lots * LOT
 export const leverage = (lots: number, margin: number) => exposure(lots) / margin
 export const liquidationPrice = (dir: Dir, entry: number, margin: number, lots: number) => entry - (sign(dir) * margin) / lots
 export const marginCallDC = (spent: number) => 10 + spent / 10
+
+/** One-tap trade size: a share of liquid Capital as Margin, Lots rounded down so leverage never exceeds the target. */
+export function quickSize(capital: number, marginPct: number, targetLeverage: number) {
+  const margin = r2((capital * marginPct) / 100)
+  return { margin, lots: Math.floor((margin * targetLeverage) / LOT) }
+}
 export const nftBaseCost = (creatorValue: number) => r2(creatorValue / 2)
 
 export function metrics(p: Position, mv: number) {
@@ -435,7 +441,7 @@ export function dumpLabel(kind: PumpKind, detail: string, amt: number) {
   return { stages: `−6 Combat Stages ${detail}`.trim(), dice: 'Halve Damage Dice', advantage: 'Disadvantage on all rolls', hp: `Lose ${fmt(amt)} HP` }[kind]
 }
 
-export const createNft = (o: { power: string; creatorId: string; description: string; owner: string; image?: string; cost: number }): Cmd => ({
+export const createNft = (o: { power: string; creatorId: string; description: string; owner: string; image?: string; seed?: number; cost: number }): Cmd => ({
   kind: 'nft',
   feature: 'nft',
   run(c) {
@@ -458,6 +464,7 @@ export const createNft = (o: { power: string; creatorId: string; description: st
       createdAt: c.now,
       status: 'AVAILABLE',
       ...(o.image && { image: o.image }),
+      ...(o.seed !== undefined && { seed: o.seed }),
     })
   },
 })

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import * as E from '../engine/engine'
 import type { Dir } from '../engine/schema'
+import { BannerHeader } from '../banners'
 import { useStore } from '../store'
 import { Avatar, Btn, Card, cn, Exec, Field, fmt, Kv, num, NumInput, Seg, Stepper } from '../ui'
 
@@ -45,11 +46,13 @@ export function Trade() {
       </div>
 
       <Card className="space-y-3">
-        <div className="flex items-baseline justify-between">
-          <span className="font-bold">{a.name}</span>
-          <span className="text-sm text-zinc-400">
-            Entry at <b className="text-lg text-zinc-100">{fmt(a.value)}</b>
-          </span>
+        <div className="-mx-3 -mt-3 overflow-hidden rounded-t-lg">
+          <BannerHeader assetId={a.id} className="flex min-h-16 items-end justify-between p-3">
+            <span className="text-lg font-bold">{a.name}</span>
+            <span className="text-sm text-zinc-300">
+              Entry at <b className="font-mono text-lg text-zinc-100">{fmt(a.value)}</b>
+            </span>
+          </BannerHeader>
         </div>
         <Seg
           value={dir}

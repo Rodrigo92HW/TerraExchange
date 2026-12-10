@@ -1,4 +1,31 @@
 @import "tailwindcss";
+/* Bundled (offline) fonts, same family as the Sheet Generator. Latin subset only to keep the install small. */
+@import "@fontsource/orbitron/latin-700.css";
+@import "@fontsource/rajdhani/latin-500.css";
+@import "@fontsource/rajdhani/latin-600.css";
+@import "@fontsource/rajdhani/latin-700.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+@import "@fontsource/jetbrains-mono/latin-700.css";
+
+/* The Gambler's palette: black, graphite and silver (her outfit). The zinc scale is remapped so every screen follows. */
+@theme {
+  --font-sans: "Rajdhani", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Orbitron", "Rajdhani", sans-serif;
+  /* Rajdhani is narrow: small sizes get one extra pixel to stay readable */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --color-zinc-50: #f7f7f9;
+  --color-zinc-100: #ececf0;
+  --color-zinc-300: #c6c6ce;
+  --color-zinc-400: #93939d;
+  --color-zinc-500: #6b6b75;
+  --color-zinc-600: #48484f;
+  --color-zinc-700: #2e2e35;
+  --color-zinc-800: #1d1d22;
+  --color-zinc-900: #121215;
+  --color-zinc-950: #09090b;
+}
 
 :root {
   color-scheme: dark;
@@ -6,10 +33,12 @@
 html,
 body {
   background: #09090b;
-  color: #f4f4f5;
+  color: #ececf0;
 }
 body {
-  font-family: system-ui, Roboto, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 17px; /* Rajdhani runs small: 17px reads like 15px Roboto */
   font-variant-numeric: tabular-nums;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation; /* no double-tap zoom delay on rapid event taps */
@@ -22,10 +51,10 @@ summary::-webkit-details-marker {
 /* Base component styles live in the components layer so utilities passed via className always override them. */
 @layer components {
   .btn {
-    @apply min-h-11 rounded-lg px-3 text-sm font-semibold transition-transform active:scale-[.98] disabled:opacity-40 disabled:active:scale-100;
+    @apply min-h-11 rounded-md px-3 text-[15px] font-bold tracking-wide uppercase transition-transform active:scale-[.98] disabled:opacity-35 disabled:active:scale-100;
   }
   .btn-default {
-    @apply bg-zinc-800 text-zinc-100 active:bg-zinc-700;
+    @apply bg-zinc-800 text-zinc-100 ring-1 ring-zinc-700 active:bg-zinc-700;
   }
   .btn-green {
     @apply bg-emerald-500 text-black active:bg-emerald-400;
@@ -40,9 +69,13 @@ summary::-webkit-details-marker {
     @apply bg-transparent text-zinc-300 ring-1 ring-zinc-700 active:bg-zinc-800;
   }
   .field {
-    @apply h-11 w-full min-w-0 rounded-lg bg-zinc-950 px-3 text-base text-zinc-100 ring-1 ring-zinc-700 placeholder:text-zinc-600 focus:ring-amber-400 focus:outline-none;
+    @apply h-11 w-full min-w-0 rounded-md bg-zinc-950 px-3 font-mono text-[15px] text-zinc-100 ring-1 ring-zinc-700 placeholder:font-sans placeholder:text-zinc-500 focus:ring-amber-400 focus:outline-none;
   }
   .card {
-    @apply rounded-xl bg-zinc-900 p-3 ring-1 ring-zinc-800;
+    @apply rounded-lg bg-zinc-900 p-3 ring-1 ring-zinc-800;
+  }
+  /* small uppercase caption used for every label */
+  .label {
+    @apply text-[11px] font-semibold tracking-[0.12em] text-zinc-400 uppercase;
   }
 }

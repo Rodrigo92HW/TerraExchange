@@ -48,6 +48,7 @@ export const defaultConfig = (): Config => ({
   marginCallMarketRule: false,
   showCharts: true,
   riskPoints: 10,
+  quickTrade: { marginPct: 25, leverage: 10 },
 })
 
 const asset = (id: string, name: string, ticker: string): Asset => ({
@@ -86,11 +87,11 @@ export function newGame(config: Config): Save {
 }
 
 export const FEATURE_INFO = {
-  manipulation: { name: 'Market Manipulation', action: 'Complex' },
-  dip: { name: 'Buy the Dip', action: 'Reaction' },
-  dividend: { name: 'Dividend Yield', action: 'Free' },
-  marginCall: { name: 'Margin Call', action: 'Complex' },
-  pump: { name: 'Pump and Dump', action: 'Complex' },
-  nft: { name: 'NFT — Non-Fungible Technique', action: 'Reaction / Complex' },
-  allIn: { name: 'All In', action: 'Any' },
+  manipulation: { n: '01', name: 'Market Manipulation', action: 'Complex', tagline: 'Buy Combat Stages, a Proficiency or Power uses' },
+  dip: { n: '02', name: 'Buy the Dip', action: 'Reaction', tagline: 'After a Threshold loss: go Long and patch it up' },
+  dividend: { n: '03', name: 'Dividend Yield', action: 'Free', tagline: 'Cash out profit as actions or HP for an ally' },
+  marginCall: { n: '04', name: 'Margin Call', action: 'Complex', tagline: 'Force a save at DC 10 + Capital ÷ 10' },
+  pump: { n: '05', name: 'Pump and Dump', action: 'Complex', tagline: 'Huge boost now, equal penalty next round' },
+  nft: { n: '06', name: 'NFT — Non-Fungible Technique', action: 'Reaction / Complex', tagline: 'Record a Power; its owner reuses it once' },
+  allIn: { n: '07', name: 'All In', action: 'Any', tagline: 'Bet Capital or qualities on an outcome' },
 } as const

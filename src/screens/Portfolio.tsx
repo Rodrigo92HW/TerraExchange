@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import * as E from '../engine/engine'
 import type { Asset, Position } from '../engine/schema'
+import { BannerHeader } from '../banners'
 import { useStore } from '../store'
 import { Avatar, Btn, Card, cn, Exec, fmt, Kv, num, NumInput, Seg, Section, signed, tone } from '../ui'
 
@@ -24,6 +25,7 @@ export function Portfolio() {
     return (
       <Card className="space-y-3 text-center text-zinc-400">
         <p>No open positions.</p>
+        <p className="text-sm italic">“Have fun staying poor.”</p>
         <Btn tone="gold" className="w-full" onClick={() => go('trade')}>
           Open a trade
         </Btn>
@@ -74,7 +76,8 @@ function PositionCard({ p, a, m }: { p: Position; a: Asset; m: ReturnType<typeof
   const pick = (f: number) => setClose(String(Math.min(p.lots, Math.max(1, Math.round(p.lots * f)))))
   return (
     <Card className={cn('space-y-3', near && 'outline-2 outline-red-500/70')}>
-      <div className="flex items-center gap-2">
+      <div className="-mx-3 -mt-3 overflow-hidden rounded-t-lg">
+      <BannerHeader assetId={a.id} className="flex items-center gap-2 p-3">
         <Avatar a={a} size={32} />
         <div className="flex-1">
           <div className="font-bold">
@@ -90,6 +93,7 @@ function PositionCard({ p, a, m }: { p: Position; a: Asset; m: ReturnType<typeof
           <div className={cn('text-lg font-bold', tone(m.pl))}>{signed(m.pl)} C</div>
           <div className={cn('text-xs', tone(m.pl))}>{signed(E.r2(m.roe))}%</div>
         </div>
+      </BannerHeader>
       </div>
       <div className="grid grid-cols-4 gap-2 text-sm">
         <Kv k="Entry" v={fmt(p.entry)} />

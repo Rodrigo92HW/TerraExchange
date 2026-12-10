@@ -47,6 +47,7 @@ export const NftZ = z.object({
   cost: nonNeg,
   owner: z.string(),
   image: z.string().optional(),
+  seed: int.min(0).optional(), // generative art seed (src/nftArt.tsx); absent on NFTs minted before it existed
   createdAt: num,
   status: z.enum(NFT_STATUS),
   price: nonNeg.optional(),
@@ -128,6 +129,9 @@ export const ConfigZ = z.object({
   marginCallMarketRule: z.boolean(),
   showCharts: z.boolean(),
   riskPoints: nonNeg,
+  // added after v1 shipped: the default keeps older saves loadable
+  quickTrade: z.object({ marginPct: nonNeg, leverage: nonNeg }).default({ marginPct: 25, leverage: 10 }),
+  portrait: z.string().optional(), // The Gambler's picture (small data: URL), shown in the header
 })
 
 const MoneyZ = z.object({ capital: num, debt: num, positions: num, netWorth: num })
