@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+}
+html,
+body {
+  background: #09090b;
+  color: #f4f4f5;
+}
+body {
+  font-family: system-ui, Roboto, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; /* no double-tap zoom delay on rapid event taps */
+  overscroll-behavior-y: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Base component styles live in the components layer so utilities passed via className always override them. */
+@layer components {
+  .btn {
+    @apply min-h-11 rounded-lg px-3 text-sm font-semibold transition-transform active:scale-[.98] disabled:opacity-40 disabled:active:scale-100;
+  }
+  .btn-default {
+    @apply bg-zinc-800 text-zinc-100 active:bg-zinc-700;
+  }
+  .btn-green {
+    @apply bg-emerald-500 text-black active:bg-emerald-400;
+  }
+  .btn-red {
+    @apply bg-red-500 text-white active:bg-red-400;
+  }
+  .btn-gold {
+    @apply bg-amber-400 text-black active:bg-amber-300;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-zinc-300 ring-1 ring-zinc-700 active:bg-zinc-800;
+  }
+  .field {
+    @apply h-11 w-full min-w-0 rounded-lg bg-zinc-950 px-3 text-base text-zinc-100 ring-1 ring-zinc-700 placeholder:text-zinc-600 focus:ring-amber-400 focus:outline-none;
+  }
+  .card {
+    @apply rounded-xl bg-zinc-900 p-3 ring-1 ring-zinc-800;
+  }
+}
